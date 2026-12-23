@@ -160,14 +160,16 @@
     const o = v.replace(/#ff0033(?![0-9a-f])|#f03(?![0-9a-f])|rgb\(\s*255\s*,\s*0\s*,\s*51\s*\)/gi, '#f00')
       .replace(/rgba\(\s*255\s*,\s*0\s*,\s*51\s*,/gi, 'rgba(255, 0, 0,');
     // Its red bars fade into pink at the end; make those solid.
-    return o === v ? v : o.replace(/rgb\(\s*255\s*,\s*39\s*,\s*145\s*\)/gi, '#f00');
+    return o === v ? v : o.replace(/#ff2791(?![0-9a-f])|rgb\(\s*255\s*,\s*39\s*,\s*145\s*\)/gi, '#f00');
   };
   const redRules = (rules) => {
     let out = '';
     for (const r of rules) {
       if (r.selectorText && r.style) {
         let d = '';
-        for (const p of r.style) {
+        // A shorthand holding var() lists its parts as empty, so read the shorthand itself.
+        const names = new Set([...r.style].map((p) => (r.style.getPropertyValue(p) ? p : p.split('-')[0])));
+        for (const p of names) {
           const v = r.style.getPropertyValue(p), x = swapRed(v);
           if (x !== v) d += `${p}:${x}${r.style.getPropertyPriority(p) ? '!important' : ''};`;
         }
