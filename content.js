@@ -127,28 +127,36 @@
 
   // ---------- things CSS cannot match because they depend on text ----------
   const HIDE = 'tb-hide';
+  const ASK = /^(ask|ask ai|ask youtube|ask about this video|ask gemini)$/i;
   const label = (n) => (n.getAttribute('aria-label') || n.textContent || '').trim();
-  const sweep = () => {
+  // Runs on every page change, before the browser draws it, so none of this flashes on screen.
+  // Marks are attributes, not classes, so they survive YouTube rewriting a class list.
+  const instant = () => {
     if (cfg.search) {
       document.querySelectorAll('yt-searchbox :is(input:not([type=file]), textarea), ytd-searchbox input').forEach((i) => {
         if (i.placeholder && i.placeholder !== 'Search') i.placeholder = 'Search';
       });
     }
     document.querySelectorAll('yt-chip-cloud-chip-renderer, chip-view-model').forEach((c) =>
-      c.classList.toggle(HIDE, cfg.customfeed && /^\+?\s*(custom feed|your custom feed)$/i.test(c.textContent.trim())));
+      c.toggleAttribute(HIDE, (cfg.customfeed && /^\+?\s*(custom feed|your custom feed)$/i.test(c.textContent.trim()))
+        || (cfg.ai && ASK.test(c.textContent.trim()))));
+    document.querySelectorAll('yt-searchbox button, ytd-masthead button').forEach((b) =>
+      (b.closest('yt-button-view-model, button-view-model') ?? b).toggleAttribute(HIDE, cfg.ai && ASK.test(label(b))));
     document.querySelectorAll('.ytSearchboxComponentInputBoxUnified button').forEach((b) =>
-      b.classList.toggle('tb-searchbtn', /^search$/i.test(label(b))));
+      b.toggleAttribute('tb-searchbtn', /^search$/i.test(label(b))));
     document.querySelectorAll('ytd-masthead #end button').forEach((b) =>
-      b.classList.toggle('tb-createbtn', /^create$/i.test(label(b))));
+      b.toggleAttribute('tb-createbtn', /^create$/i.test(label(b))));
+    document.querySelectorAll('ytd-watch-metadata #actions button').forEach((b) =>
+      (b.closest('yt-button-view-model, button-view-model') ?? b).toggleAttribute(HIDE, cfg.ai && ASK.test(label(b))));
+  };
+  const sweep = () => {
     // Turn YouTube's own autoplay switch off once per video page.
     const auto = document.querySelector('.ytp-autonav-toggle-button[aria-checked="true"]');
     if (cfg.autoplay && auto && autoFor !== location.href) { autoFor = location.href; auto.click(); }
-    document.querySelectorAll('ytd-watch-metadata #actions button').forEach((b) =>
-      (b.closest('yt-button-view-model, button-view-model') ?? b).classList.toggle(HIDE, cfg.ai && /^(ask|ask ai|ask about this video|ask gemini)$/i.test(label(b))));
     // Close the blank space on Home when the browser has already blocked an ad there.
     document.querySelectorAll('ytd-rich-item-renderer').forEach((r) => {
       const ad = r.querySelector('ytd-ad-slot-renderer');
-      r.classList.toggle(HIDE, !!(cfg.gaps && ad && getComputedStyle(ad).display === 'none'));
+      r.toggleAttribute(HIDE, !!(cfg.gaps && ad && getComputedStyle(ad).display === 'none'));
     });
   };
 
@@ -253,7 +261,7 @@
   function schedule() {
     if (queued) return;
     queued = true;
-    setTimeout(() => { queued = false; mount(); sweep(); paintRed(); paintIcon(); centre(); }, 120);
+    setTimeout(() => { queued = false; mount(); instant(); sweep(); paintRed(); paintIcon(); centre(); }, 120);
   }
 
   apply();
@@ -269,6 +277,8 @@
     for (const k in ch) cfg[k] = ch[k].newValue ?? DEFAULTS[k];
     apply();
   });
-  new MutationObserver(schedule).observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['placeholder'] });
+  new MutationObserver(() => { instant(); schedule(); }).observe(root, {
+    childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['placeholder', 'aria-label'],
+  });
   document.addEventListener('yt-navigate-finish', () => { markActive(); schedule(); });
 })();
