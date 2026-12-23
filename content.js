@@ -3,7 +3,7 @@
 (() => {
   const DEFAULTS = {
     font: true, search: true, sidebar: true, meta: true, ai: true, customfeed: true, shorts: true,
-    gaps: true, mic: true, create: true, homefeed: false, shelves: false, comments: false, chat: false,
+    gaps: true, mic: true, create: true, red: true, center: true, homefeed: false, shelves: false, comments: false, chat: false,
     // from N's Unhook settings
     related: true, fundraiser: true, endscreen: true, endcards: true, mixes: true, merch: true,
     notifications: true, autoplay: true, annotations: true,
@@ -152,12 +152,106 @@
     });
   };
 
+  // ---------- classic red ----------
+  // Copies any YouTube rule that uses its new red (#F03) with #F00 instead. The rules are
+  // found by colour, not name, because YouTube scrambles many of its names. Specificity is
+  // kept, so things like the yellow ad progress bar still win.
+  const swapRed = (v) => {
+    const o = v.replace(/#ff0033(?![0-9a-f])|#f03(?![0-9a-f])|rgb\(\s*255\s*,\s*0\s*,\s*51\s*\)/gi, '#f00')
+      .replace(/rgba\(\s*255\s*,\s*0\s*,\s*51\s*,/gi, 'rgba(255, 0, 0,');
+    // Its red bars fade into pink at the end; make those solid.
+    return o === v ? v : o.replace(/rgb\(\s*255\s*,\s*39\s*,\s*145\s*\)/gi, '#f00');
+  };
+  const redRules = (rules) => {
+    let out = '';
+    for (const r of rules) {
+      if (r.selectorText && r.style) {
+        let d = '';
+        for (const p of r.style) {
+          const v = r.style.getPropertyValue(p), x = swapRed(v);
+          if (x !== v) d += `${p}:${x}${r.style.getPropertyPriority(p) ? '!important' : ''};`;
+        }
+        if (d) out += `${r.selectorText}{${d}}\n`;
+      } else if (r instanceof CSSMediaRule) {
+        const inner = redRules(r.cssRules);
+        if (inner) out += `@media ${r.conditionText}{${inner}}\n`;
+      }
+    }
+    return out;
+  };
+  const redStyle = el('style', { id: 'tb-red' });
+  const seen = new WeakMap(); // stylesheet -> how many rules it had when last read
+  let redCss = 'svg :is([fill="#FF0033" i], [fill="#f03" i]){fill:#f00}\n';
+  const paintRed = () => {
+    if (!document.head) return;
+    let more = '';
+    if (cfg.red) {
+      for (const s of document.styleSheets) {
+        if (s.ownerNode === redStyle) continue;
+        try {
+          if (seen.get(s) === s.cssRules.length) continue;
+          seen.set(s, s.cssRules.length);
+          more += redRules(s.cssRules);
+        } catch { /* fonts from another site: not readable, no red in them */ }
+      }
+    }
+    if (more || !redStyle.isConnected) {
+      redCss += more;
+      redStyle.textContent = redCss;
+      document.head.append(redStyle); // last, so it wins ties with YouTube's own rules
+    }
+    redStyle.disabled = !cfg.red;
+  };
+
+  // The tab icon is an image, so its pixels are recoloured instead. #F03 is pure red plus some
+  // blue; lowering blue to match green turns it into #F00 and leaves the white triangle alone.
+  const icons = new Map(); // YouTube's icon address -> recoloured copy
+  const redIcon = async (href) => {
+    const bmp = await createImageBitmap(await (await fetch(href)).blob());
+    const c = el('canvas', { width: bmp.width, height: bmp.height });
+    const ctx = c.getContext('2d');
+    ctx.drawImage(bmp, 0, 0);
+    const img = ctx.getImageData(0, 0, c.width, c.height), d = img.data;
+    for (let i = 0; i < d.length; i += 4) if (d[i] > d[i + 1] && d[i + 2] > d[i + 1]) d[i + 2] = d[i + 1];
+    ctx.putImageData(img, 0, 0);
+    return c.toDataURL();
+  };
+  const paintIcon = () => document.querySelectorAll('link[rel~="icon"]').forEach(async (l) => {
+    if (!cfg.red) {
+      if (l.dataset.tbIcon) { l.href = l.dataset.tbIcon; delete l.dataset.tbIcon; }
+      return;
+    }
+    const href = l.href;
+    if (!href || href.startsWith('data:')) return;
+    if (!icons.has(href)) icons.set(href, redIcon(href).catch(() => null)); // on failure keep YouTube's icon
+    const red = await icons.get(href);
+    if (red && cfg.red && l.href === href) { l.dataset.tbIcon = href; l.href = red; }
+  });
+
+  // ---------- centre the video when the column beside it is empty ----------
+  // That column also holds playlists, live chat and transcripts, so check that nothing is showing.
+  // content.css keeps it in the page (invisible) so its height can still be measured.
+  let side = null;
+  const centre = () => {
+    const inner = document.querySelector('ytd-watch-flexy #secondary-inner');
+    if (inner !== side) {
+      sideWatch.disconnect();
+      side = inner;
+      if (side) sideWatch.observe(side);
+    }
+    const solo = !!(cfg.center && side && side.offsetHeight === 0);
+    if (root.hasAttribute('tb-solo') === solo) return;
+    root.toggleAttribute('tb-solo', solo);
+    requestAnimationFrame(() => dispatchEvent(new Event('resize'))); // YouTube resizes the player on this
+  };
+  const sideWatch = new ResizeObserver(centre);
+
   let autoFor = '';
   let queued = false;
   function schedule() {
     if (queued) return;
     queued = true;
-    setTimeout(() => { queued = false; mount(); sweep(); }, 120);
+    setTimeout(() => { queued = false; mount(); sweep(); paintRed(); paintIcon(); centre(); }, 120);
   }
 
   apply();

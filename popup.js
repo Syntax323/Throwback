@@ -4,6 +4,8 @@ const GROUPS = {
     ['font', 'Same font for titles', true],
     ['search', 'Plain search bar', true],
     ['sidebar', 'Simple sidebar with playlists', true],
+    ['red', 'Classic red (#F00)', true],
+    ['center', 'Center video when the side is empty', true],
     ['create', 'Create is just a plus', true],
     ['meta', '"1.6M views • 1 day ago"', true],
   ],

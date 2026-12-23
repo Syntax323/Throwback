@@ -9,6 +9,8 @@ A browser extension that puts YouTube back the way it looked before the AI redes
 - Its own sidebar: Home, History, Playlists, Watch later, Liked videos, and your playlists in a section you can minimise
 - "1.6M views • 1 day ago" under videos, with the channel name on its own line
 - Create is just a plus
+- Video and comments are centered when nothing is showing beside them
+- The older pure red (`#F00`) on the logo, tab icon, progress bars and everywhere else
 - Hides Shorts, AI features, mixes, merch, end screens and more
 
 Every change has its own switch in the toolbar menu.

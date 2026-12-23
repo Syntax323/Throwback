@@ -20,13 +20,13 @@ html[tb-search] .tb-searchbtn > * { background: none !important; }
 html[tb-search] .ytSearchboxComponentInputBoxUnified yt-light-touch-feedback-shape { display: none !important; }
 html[tb-mic] :is(#voice-search-button, yt-searchbox button[aria-label*="voice" i]) { display: none !important; }
 
-/* Create: a plain circle with a plus */
+/* Create: just a plus, with a circle only while hovering */
 html[tb-create] .tb-createbtn {
   width: 40px !important; min-width: 0 !important; height: 40px !important; padding: 0 !important;
   border: 0 !important; border-radius: 50% !important; box-shadow: none !important;
-  background: var(--tb-solid) !important; display: flex !important; align-items: center; justify-content: center;
+  background: none !important; display: flex !important; align-items: center; justify-content: center;
 }
-html[tb-create] .tb-createbtn:hover { background: var(--tb-solid-hover) !important; }
+html[tb-create] .tb-createbtn:hover { background: var(--tb-fill) !important; }
 html[tb-create] .tb-createbtn:is(::before, ::after) { display: none !important; }
 html[tb-create] .tb-createbtn > *:not(.ytSpecButtonShapeNextIcon) { display: none !important; }
 html[tb-create] .tb-createbtn > .ytSpecButtonShapeNextIcon { margin: 0 !important; background: none !important; }
@@ -60,6 +60,8 @@ html:not([tb-sidebar]) :is(#tb-guide, #tb-mini) { display: none !important; }
 .tb-shut .tb-lists { display: none; }
 html[tb-sidebar] ytd-mini-guide-renderer.tb-host { width: 80px !important; padding-left: 0 !important; padding-right: 0 !important; }
 #tb-mini { padding: 4px 4px 4px 8px; }
+/* Closed menu: the buttons' centre is 42px from the edge and YouTube's menu button is at 36px */
+html[tb-sidebar] ytd-app[mini-guide-visible] ytd-masthead #guide-button { transform: translateX(6px); }
 #tb-mini .tb-link + .tb-link { margin-top: 4px; }
 #tb-mini .tb-link { flex-direction: column; justify-content: center; height: 74px; padding: 0; font-size: 10px; line-height: 14px; }
 #tb-mini .tb-link svg { margin: 0 0 6px; }
@@ -93,6 +95,10 @@ html[tb-shorts] :is(
 html[tb-shelves] ytd-browse[page-subtype="home"] ytd-rich-section-renderer { display: none !important; }
 html[tb-homefeed] ytd-browse[page-subtype="home"] ytd-rich-grid-renderer > #contents { display: none !important; }
 html[tb-related] ytd-watch-flexy #related { display: none !important; }
+/* Set by content.js when nothing is showing beside the video */
+html[tb-solo] ytd-watch-flexy[is-two-columns_] #secondary {
+  position: absolute !important; right: 0; visibility: hidden; pointer-events: none;
+}
 html[tb-comments] ytd-watch-flexy ytd-comments { display: none !important; }
 html[tb-chat] ytd-watch-flexy #chat-container { display: none !important; }
 html[tb-endscreen] .html5-video-player :is(.html5-endscreen, .ytp-fullscreen-grid) { display: none !important; }
